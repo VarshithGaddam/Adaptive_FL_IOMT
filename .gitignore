@@ -1,0 +1,12 @@
+# Ignore large datasets
+*.npz
+*.csv
+datasets/
+
+# Ignore environment and cache
+fl_env/
+__pycache__/
+.vscode/
+
+# Ignore generated results
+*.png

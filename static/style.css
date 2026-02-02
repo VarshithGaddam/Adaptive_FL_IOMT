@@ -1,0 +1,126 @@
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #f8f9fa;
+}
+
+.navbar-brand {
+    font-size: 1.5rem;
+    font-weight: bold;
+}
+
+.card {
+    border-radius: 8px;
+    transition: transform 0.2s;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+}
+
+.client-card {
+    transition: all 0.3s ease;
+}
+
+.client-card:hover {
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+#activity-log {
+    font-family: 'Courier New', monospace;
+    background-color: #f8f9fa;
+    border-radius: 4px;
+    padding: 10px;
+}
+
+#activity-log div {
+    padding: 2px 0;
+    border-bottom: 1px solid #e9ecef;
+}
+
+#activity-log div:last-child {
+    border-bottom: none;
+}
+
+.nav-tabs .nav-link {
+    color: #495057;
+}
+
+.nav-tabs .nav-link.active {
+    font-weight: bold;
+}
+
+.badge {
+    font-size: 0.75rem;
+}
+
+canvas {
+    max-height: 400px;
+}
+
+.spinner-border {
+    margin: 50px auto;
+    display: block;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .navbar-brand {
+        font-size: 1.2rem;
+    }
+    
+    .card-body h2 {
+        font-size: 1.5rem;
+    }
+}
+
+/* Animation for status changes */
+@keyframes pulse {
+    0% { opacity: 1; }
+    50% { opacity: 0.5; }
+    100% { opacity: 1; }
+}
+
+.client-status-badge.bg-warning {
+    animation: pulse 1.5s infinite;
+}
+
+/* Custom scrollbar */
+#activity-log::-webkit-scrollbar {
+    width: 8px;
+}
+
+#activity-log::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 4px;
+}
+
+#activity-log::-webkit-scrollbar-thumb {
+    background: #888;
+    border-radius: 4px;
+}
+
+#activity-log::-webkit-scrollbar-thumb:hover {
+    background: #555;
+}
+
+
+/* Heatmap styling */
+#trust-heatmap-table {
+    font-size: 0.85rem;
+}
+
+#trust-heatmap-table th {
+    background-color: #6c757d;
+    color: white;
+    font-weight: bold;
+}
+
+#trust-heatmap-table td {
+    font-weight: 500;
+    transition: all 0.3s ease;
+}
+
+#trust-heatmap-table td:hover {
+    transform: scale(1.1);
+    box-shadow: 0 0 10px rgba(0,0,0,0.3);
+}

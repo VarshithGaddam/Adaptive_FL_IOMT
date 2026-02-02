@@ -1,0 +1,124 @@
+# Adaptive FL IoMT Configuration File
+
+# Federated Learning Settings
+federated_learning:
+  num_rounds: 5
+  num_clients: 8
+  clients_per_round: 8
+  local_epochs: 2
+  batch_size: 32
+  
+# Client Configuration
+clients:
+  imaging_clients: [0, 1, 2, 3]
+  sensor_clients: [4, 5, 6, 7]
+  faulty_clients: [7]  # Simulated faulty devices
+
+# Model Architecture
+model:
+  image_model:
+    input_channels: 3
+    num_classes: 10
+    architecture: "MedicalCNN"
+  sensor_model:
+    input_channels: 1
+    num_classes: 6
+    architecture: "MedicalCNN"
+
+# FedProx Configuration
+fedprox:
+  enabled: true
+  mu: 0.01  # Proximal term coefficient
+  learning_rate: 0.01
+  momentum: 0.9
+
+# FedBN Configuration
+fedbn:
+  enabled: true
+  keep_bn_local: true  # Keep BatchNorm layers local
+
+# MAML Configuration
+maml:
+  enabled: true
+  inner_lr: 0.01
+  outer_lr: 0.001
+  num_inner_steps: 5
+  personalization_frequency: 2  # Personalize every N rounds
+
+# Adaptive Grouping
+grouping:
+  num_groups: 3
+  clustering_method: "kmeans"
+  differential_privacy:
+    enabled: true
+    noise_level: 0.01
+    epsilon: 1.0
+
+# Trust Management
+trust:
+  alpha: 0.2  # Exponential moving average factor
+  reliable_threshold: 0.85
+  faulty_threshold: 0.75
+  initial_trust: 1.0
+
+# Aggregation
+aggregation:
+  method: "trust_weighted"
+  fairness_constraint: true
+  fairness_threshold: 0.15
+
+# Explainability (Grad-CAM)
+explainability:
+  enabled: true
+  target_layer: "auto"  # Automatically detect last conv layer
+  colormap: "jet"
+  alpha: 0.5  # Overlay transparency
+
+# Privacy & Security
+privacy:
+  differential_privacy: true
+  secure_aggregation: false  # Not implemented yet
+  encryption: false  # Not implemented yet
+
+# Dataset Configuration
+datasets:
+  medmnist:
+    dataset_name: "pathmnist"
+    download: true
+    root: "./datasets"
+    samples_per_client: 500
+  sensor:
+    num_samples: 2000
+    num_features: 561
+    samples_per_client: 200
+
+# Logging & Visualization
+logging:
+  log_level: "INFO"
+  save_plots: true
+  plot_format: "png"
+  plot_dpi: 150
+  save_models: false
+  checkpoint_frequency: 5
+
+# Output Paths
+output:
+  results_dir: "./results"
+  plots_dir: "./plots"
+  models_dir: "./models"
+  logs_dir: "./logs"
+
+# Performance Metrics
+metrics:
+  track_accuracy: true
+  track_trust: true
+  track_personalization: true
+  track_fairness: true
+  track_convergence: true
+
+# Experimental Settings
+experimental:
+  seed: 42
+  deterministic: false
+  device: "cuda"  # "cuda" or "cpu"
+  num_workers: 4

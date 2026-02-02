@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adaptive FL IoMT - Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link href="{{ url_for('static', filename='style.css') }}" rel="stylesheet">
+</head>
+<body>
+    <!-- Header -->
+    <nav class="navbar navbar-dark bg-primary">
+        <div class="container-fluid">
+            <span class="navbar-brand mb-0 h1">
+                <i class="fas fa-heartbeat"></i> Adaptive FL IoMT Dashboard
+            </span>
+            <div class="d-flex align-items-center">
+                <span class="badge bg-light text-dark me-3" id="status-badge">
+                    <i class="fas fa-circle text-secondary"></i> Idle
+                </span>
+                <span class="text-white me-3">Round: <strong id="current-round">0</strong> / <strong id="total-rounds">5</strong></span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid mt-4">
+        <div class="row">
+            <!-- Left Sidebar - Controls -->
+            <div class="col-md-3">
+                <div class="card shadow-sm mb-3">
+                    <div class="card-header bg-primary text-white">
+                        <i class="fas fa-cog"></i> Training Controls
+                    </div>
+                    <div class="card-body">
+                        <button class="btn btn-success w-100 mb-2" id="start-btn" onclick="startTraining()">
+                            <i class="fas fa-play"></i> Start Training
+                        </button>
+                        <button class="btn btn-danger w-100 mb-3" id="stop-btn" onclick="stopTraining()" disabled>
+                            <i class="fas fa-stop"></i> Stop Training
+                        </button>
+                        
+                        <h6 class="mt-3">Configuration</h6>
+                        <div class="mb-2">
+                            <label class="form-label small">Rounds:</label>
+                            <input type="number" class="form-control form-control-sm" id="num-rounds" value="5" min="1" max="20">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small">FedProx μ:</label>
+                            <input type="number" class="form-control form-control-sm" id="fedprox-mu" value="0.01" step="0.001" min="0" max="1">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small">DP Noise:</label>
+                            <input type="number" class="form-control form-control-sm" id="dp-noise" value="0.01" step="0.001" min="0" max="1">
+                        </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" id="use-fedprox" checked>
+                            <label class="form-check-label small">Use FedProx</label>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" id="use-fedbn" checked>
+                            <label class="form-check-label small">Use FedBN</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="use-maml" checked>
+                            <label class="form-check-label small">Use MAML</label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Client Status -->
+                <div class="card shadow-sm">
+                    <div class="card-header bg-info text-white">
+                        <i class="fas fa-users"></i> Client Status
+                    </div>
+                    <div class="card-body p-2" id="client-status">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="col-md-9">
+                <!-- Metrics Cards -->
+                <div class="row mb-3">
+                    <div class="col-md-3">
+                        <div class="card text-center shadow-sm">
+                            <div class="card-body">
+                                <h6 class="text-muted">Total Clients</h6>
+                                <h2 class="text-primary">8</h2>
+                                <small>4 Imaging + 4 Sensor</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card text-center shadow-sm">
+                            <div class="card-body">
+                                <h6 class="text-muted">Reliable Clients</h6>
+                                <h2 class="text-success" id="reliable-count">8</h2>
+                                <small>Trust > 0.85</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card text-center shadow-sm">
+                            <div class="card-body">
+                                <h6 class="text-muted">Faulty Clients</h6>
+                                <h2 class="text-danger" id="faulty-count">0</h2>
+                                <small>Trust < 0.80</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card text-center shadow-sm">
+                            <div class="card-body">
+                                <h6 class="text-muted">Avg Trust</h6>
+                                <h2 class="text-info" id="avg-trust">1.00</h2>
+                                <small>All clients</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tabs -->
+                <ul class="nav nav-tabs" role="tablist">
+                    <li class="nav-item">
+                        <a class="nav-link active" data-bs-toggle="tab" href="#trust-tab">
+                            <i class="fas fa-chart-line"></i> Trust Scores
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" data-bs-toggle="tab" href="#accuracy-tab">
+                            <i class="fas fa-chart-bar"></i> Accuracy
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" data-bs-toggle="tab" href="#summary-tab">
+                            <i class="fas fa-table"></i> Summary
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" data-bs-toggle="tab" href="#groups-tab">
+                            <i class="fas fa-layer-group"></i> Groups
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" data-bs-toggle="tab" href="#comparison-tab">
+                            <i class="fas fa-balance-scale"></i> Comparison
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" data-bs-toggle="tab" href="#explainability-tab">
+                            <i class="fas fa-eye"></i> Explainability
+                        </a>
+                    </li>
+                </ul>
+
+                <div class="tab-content p-3 border border-top-0">
+                    <!-- Trust Scores Tab -->
+                    <div id="trust-tab" class="tab-pane fade show active">
+                        <div class="card shadow-sm">
+                            <div class="card-body">
+                                <h5 class="card-title">Trust Score Evolution</h5>
+                                <div id="trust-chart-container">
+                                    <canvas id="trust-chart"></canvas>
+                                </div>
+                                <button class="btn btn-sm btn-primary mt-3" onclick="refreshTrustChart()">
+                                    <i class="fas fa-sync"></i> Refresh
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Accuracy Tab -->
+                    <div id="accuracy-tab" class="tab-pane fade">
+                        <div class="card shadow-sm">
+                            <div class="card-body">
+                                <h5 class="card-title">Local Accuracy Trends</h5>
+                                <div id="accuracy-chart-container">
+                                    <canvas id="accuracy-chart"></canvas>
+                                </div>
+                                <button class="btn btn-sm btn-primary mt-3" onclick="refreshAccuracyChart()">
+                                    <i class="fas fa-sync"></i> Refresh
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Summary Tab -->
+                    <div id="summary-tab" class="tab-pane fade">
+                        <div class="card shadow-sm">
+                            <div class="card-header bg-primary text-white">
+                                <h5 class="mb-0"><i class="fas fa-clipboard-list"></i> Final Evaluation Summary</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row mb-4">
+                                    <div class="col-md-6">
+                                        <h6 class="text-primary">Training Configuration</h6>
+                                        <table class="table table-sm table-bordered">
+                                            <tr><td><strong>Total Rounds:</strong></td><td id="summary-rounds">-</td></tr>
+                                            <tr><td><strong>Total Clients:</strong></td><td>8 (4 Imaging + 4 Sensor)</td></tr>
+                                            <tr><td><strong>FedProx:</strong></td><td id="summary-fedprox">-</td></tr>
+                                            <tr><td><strong>FedBN:</strong></td><td id="summary-fedbn">-</td></tr>
+                                            <tr><td><strong>MAML:</strong></td><td id="summary-maml">-</td></tr>
+                                            <tr><td><strong>DP Noise:</strong></td><td id="summary-dp">-</td></tr>
+                                        </table>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <h6 class="text-primary">Performance Metrics</h6>
+                                        <table class="table table-sm table-bordered">
+                                            <tr><td><strong>Reliable Clients:</strong></td><td id="summary-reliable" class="text-success">-</td></tr>
+                                            <tr><td><strong>Faulty Clients:</strong></td><td id="summary-faulty" class="text-danger">-</td></tr>
+                                            <tr><td><strong>Average Trust:</strong></td><td id="summary-avg-trust">-</td></tr>
+                                            <tr><td><strong>Min Trust:</strong></td><td id="summary-min-trust">-</td></tr>
+                                            <tr><td><strong>Max Trust:</strong></td><td id="summary-max-trust">-</td></tr>
+                                            <tr><td><strong>Trust Std Dev:</strong></td><td id="summary-std-trust">-</td></tr>
+                                        </table>
+                                    </div>
+                                </div>
+
+                                <h6 class="text-primary mb-3">Trust Score Evolution by Client</h6>
+                                <div class="table-responsive">
+                                    <table class="table table-striped table-hover">
+                                        <thead class="table-dark">
+                                            <tr>
+                                                <th>Client</th>
+                                                <th>Type</th>
+                                                <th>Initial Trust</th>
+                                                <th>Final Trust</th>
+                                                <th>Change</th>
+                                                <th>Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="summary-table-body">
+                                            <!-- Populated dynamically -->
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <button class="btn btn-success mt-3" onclick="exportSummary()">
+                                    <i class="fas fa-download"></i> Export Summary
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Groups Tab -->
+                    <div id="groups-tab" class="tab-pane fade">
+                        <div class="card shadow-sm">
+                            <div class="card-body">
+                                <h5 class="card-title">Adaptive Participant Grouping</h5>
+                                <p class="text-muted">Clients are grouped based on model similarity using K-Means clustering with differential privacy.</p>
+                                <div id="groups-container" class="row">
+                                    <div class="col-12 text-center text-muted">
+                                        <i class="fas fa-info-circle"></i> Start training to see group formations
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Comparison Tab -->
+                    <div id="comparison-tab" class="tab-pane fade">
+                        <div class="text-end mb-2">
+                            <button class="btn btn-sm btn-primary" onclick="refreshComparisonCharts()">
+                                <i class="fas fa-sync"></i> Refresh Charts
+                            </button>
+                        </div>
+                        <div class="card shadow-sm mb-3">
+                            <div class="card-body">
+                                <h5 class="card-title">Trust Distribution</h5>
+                                <canvas id="trust-distribution-chart"></canvas>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card shadow-sm">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Imaging vs Sensor Performance</h5>
+                                        <canvas id="modality-comparison-chart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card shadow-sm">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Trust Score Heatmap</h5>
+                                        <div id="heatmap-container">
+                                            <table class="table table-bordered text-center" id="trust-heatmap-table">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Client</th>
+                                                        <th>R1</th>
+                                                        <th>R2</th>
+                                                        <th>R3</th>
+                                                        <th>R4</th>
+                                                        <th>R5</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="heatmap-body">
+                                                    <!-- Populated dynamically -->
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Explainability Tab -->
+                    <div id="explainability-tab" class="tab-pane fade">
+                        <div class="card shadow-sm">
+                            <div class="card-body">
+                                <h5 class="card-title">Grad-CAM Explainability</h5>
+                                <p class="text-muted">Visual explanations for medical image predictions using Gradient-weighted Class Activation Mapping.</p>
+                                <button class="btn btn-primary mb-3" onclick="generateGradCAM()">
+                                    <i class="fas fa-magic"></i> Generate Explanation
+                                </button>
+                                <div id="gradcam-container" class="text-center">
+                                    <p class="text-muted">Click the button above to generate Grad-CAM visualization</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Activity Log -->
+                <div class="card shadow-sm mt-3">
+                    <div class="card-header bg-secondary text-white">
+                        <i class="fas fa-list"></i> Activity Log
+                    </div>
+                    <div class="card-body p-2" style="max-height: 200px; overflow-y: auto;">
+                        <div id="activity-log" class="small">
+                            <div class="text-muted">System ready. Click "Start Training" to begin.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
